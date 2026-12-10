@@ -139,15 +139,19 @@ $ minios test
 ```
 
 ```c
-    if (p->state == RUNNABLE)    // 改后：只数"可运行"的
+    if (p->state == RUNNABLE || p->state == RUNNING)   // 改后：只数"能马上上 CPU 的"
       n++;
 ```
 
-重新 `make qemu`，跑 `minios`，`active procs` 会从 3 变成 1 左右。
+重新 `make qemu`，跑 `minios`，`active procs` 从 3 变成 **1**。
+
+**别只写 `== RUNNABLE`**：当前正在跑的这个 minios，状态是 `RUNNING` 而不是 `RUNNABLE`，
+只判 `RUNNABLE` 会数出 `0`，连 `minios test` 里"读到的进程数非零"那条都会变红。
+被问到这点反而是加分项 —— 它说明你分得清 `RUNNABLE` 和 `RUNNING`。
 
 **说：** 「xv6 的进程状态有 UNUSED / USED / SLEEPING / RUNNABLE / RUNNING / ZOMBIE。
-刚才 shell 在等我输入，它和 init 都在 SLEEPING，只有当前这个 minios 是 RUNNING 或 RUNNABLE，
-所以数字从 3 掉到 1。这说明这个字段统计的是我定义的口径，不是写死的。」
+刚才 shell 在等我输入，它和 init 都在 SLEEPING；只有当前这个 minios 在跑，状态是 RUNNING。
+所以数字从 3 掉到 1。这个字段统计的是我定义的口径，不是写死的。」
 
 ### 改法 B：改返回值语义（考"改完要回归"）
 
