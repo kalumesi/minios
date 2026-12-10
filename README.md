@@ -243,11 +243,14 @@ MINIOS TEST: PASS
 
 ---
 
-## 9. 提交到 GitHub
+## 9. 仓库地址
+
+```text
+https://github.com/kalumesi/minios
+```
 
 ```bash
-git remote add origin git@github.com:<你的账号>/<仓库名>.git
-git push -u origin main
+git clone git@github.com:kalumesi/minios.git
 ```
 
 ---
