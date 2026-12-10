@@ -1,8 +1,8 @@
 
 xv6 kernel is booting
 
-hart 1 starting
 hart 2 starting
+hart 1 starting
 init: starting sh
 $ minios
 MiniOS kernel state
@@ -19,24 +19,27 @@ syscall counters (this process is pid 4)
   7	exec	3
   10	dup	2
   12	sbrk	2
-  15	open	3
+  15	open	2
   16	write	141
-  17	mknod	1
   21	close	1
   23	sysinfo	1
   24	kstat	1
-  total: 181 calls
+  total: 179 calls
 $ minios test
 -- minios selftest --
 [PASS] sysinfo(&st)  (ret=0)
 [PASS] sysinfo 读到了非零的空闲内存和进程数
 [PASS] kstat(counts, NSYSCALL)  (ret=32)
+[PASS] kstat(counts, SYS_kstat)  (ret=24)
+[PASS] sysinfo(跨页地址)  (ret=0)
 [PASS] sysinfo(NULL)  (ret=-1)
 [PASS] sysinfo(0xffffffff)  (ret=-1)
 [PASS] kstat(counts, 0)  (ret=-1)
+[PASS] kstat(counts, -1)  (ret=-1)
 [PASS] kstat(counts, NSYSCALL+1)  (ret=-1)
 [PASS] kstat(NULL, 4)  (ret=-1)
 [PASS] kstat 的计数随每次调用自增 1
-9 cases, 0 failed
+[PASS] ticks 单调不减
+13 cases, 0 failed
 MINIOS TEST: PASS
-$ qemu-system-riscv64: terminating on signal 15 from pid 1357 (timeout)
+$ qemu-system-riscv64: terminating on signal 15 from pid 1506 (timeout)

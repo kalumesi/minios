@@ -164,7 +164,7 @@ shell 解析出命令
 ### 7.1 一键验收
 
 ```bash
-sh tests/run_tests.sh
+make test                    # 等价于 sh tests/run_tests.sh
 ```
 
 脚本会编译、启动 QEMU、依次执行三条命令、把完整输出存到 `/tmp/minios-demo.txt`，
@@ -173,7 +173,7 @@ sh tests/run_tests.sh
 想刷新仓库里那份运行记录时，显式指定输出路径：
 
 ```bash
-LOG=docs/demo-output.txt sh tests/run_tests.sh
+LOG=docs/demo-output.txt make test
 ```
 
 ### 7.2 手动验收
@@ -188,13 +188,17 @@ $ minios test
 [PASS] sysinfo(&st)  (ret=0)
 [PASS] sysinfo 读到了非零的空闲内存和进程数
 [PASS] kstat(counts, NSYSCALL)  (ret=32)
+[PASS] kstat(counts, SYS_kstat)  (ret=24)
+[PASS] sysinfo(跨页地址)  (ret=0)
 [PASS] sysinfo(NULL)  (ret=-1)
 [PASS] sysinfo(0xffffffff)  (ret=-1)
 [PASS] kstat(counts, 0)  (ret=-1)
+[PASS] kstat(counts, -1)  (ret=-1)
 [PASS] kstat(counts, NSYSCALL+1)  (ret=-1)
 [PASS] kstat(NULL, 4)  (ret=-1)
 [PASS] kstat 的计数随每次调用自增 1
-9 cases, 0 failed
+[PASS] ticks 单调不减
+13 cases, 0 failed
 MINIOS TEST: PASS
 ```
 
@@ -205,13 +209,18 @@ MINIOS TEST: PASS
 | 正常 | `sysinfo(&st)` | 返回 0，且空闲内存、进程数非零 |
 | 正常 | `kstat(counts, NSYSCALL)` | 返回 32 |
 | 正常 | 连续两次 `kstat` | `kstat` 自身计数 +1，证明计数在内核里真实自增 |
+| 正常 | 连续两次 `sysinfo` | `ticks` 单调不减 |
+| 边界 | `kstat(counts, SYS_kstat)` | 返回 24，按请求长度部分拷贝 |
+| 边界 | `kstat(counts, 0)` | -1 |
+| 边界 | `kstat(counts, -1)` | -1（负数长度） |
+| 边界 | `kstat(counts, NSYSCALL+1)` | -1（超过表长） |
+| 跨页 | `sysinfo(跨页地址)` | 返回 0，结构体横跨页边界，`copyout` 必须逐页写入 |
 | 异常 | `sysinfo(NULL)` | -1，不崩 |
 | 异常 | `sysinfo(0xffffffff)` | -1，不崩 |
-| 异常 | `kstat(counts, 0)` | -1 |
-| 异常 | `kstat(counts, NSYSCALL+1)` | -1（超过表长） |
 | 异常 | `kstat(NULL, 4)` | -1 |
 
 异常用例的意义在于：非法指针必须被 `copyout` 拦下来，内核不能因为用户传了个坏地址就崩。
+跨页用例的意义在于：`copyout` 是逐页 `walkaddr` 的，只有真的跨页写成功，才说明这条路径没写错。
 
 ---
 

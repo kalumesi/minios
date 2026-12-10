@@ -105,13 +105,16 @@ check_true(const char *what, int cond)
   }
 }
 
-// 自检：正常用例确认功能可用，异常用例确认内核不会被用户态写坏。
+// 自检：正常用例确认功能可用，异常用例确认内核不会被用户态写坏，
+// 跨页用例确认 copyout 真的逐页查了页表。
 static int
 cmd_test(void)
 {
-  struct sysinfo st;
+  struct sysinfo st, st2;
+  struct sysinfo *straddle;
   uint64 counts[NSYSCALL];
-  uint64 before;
+  uint64 before, pg;
+  char *base;
 
   printf("-- minios selftest --\n");
 
@@ -121,19 +124,38 @@ cmd_test(void)
              st.freemem > 0 && st.freepages > 0 && st.nproc >= 1);
   check("kstat(counts, NSYSCALL)", kstat(counts, NSYSCALL), NSYSCALL);
 
-  // 2. 异常路径：非法参数必须返回 -1，而不是崩溃、也不能写坏内核
+  // 2. 边界：长度刚好等于已用的最大系统调用号，应该部分拷贝成功
+  check("kstat(counts, SYS_kstat)", kstat(counts, SYS_kstat), SYS_kstat);
+
+  // 3. 跨页：把结构体摆在页边界上，逼 copyout 分两页写
+  base = sbrk(8192);
+  if (base == (char *)-1) {
+    check_true("sbrk(8192) 申请两页", 0);
+  } else {
+    pg = (((uint64)base) & ~(uint64)4095) + 4096;
+    straddle = (struct sysinfo *)(pg - sizeof(struct sysinfo) / 2);
+    check("sysinfo(跨页地址)", sysinfo(straddle), 0);
+  }
+
+  // 4. 异常路径：非法参数必须返回 -1，而不是崩溃、也不能写坏内核
   check("sysinfo(NULL)", sysinfo((struct sysinfo *)0), -1);
   check("sysinfo(0xffffffff)", sysinfo((struct sysinfo *)0xffffffff), -1);
   check("kstat(counts, 0)", kstat(counts, 0), -1);
+  check("kstat(counts, -1)", kstat(counts, -1), -1);
   check("kstat(counts, NSYSCALL+1)", kstat(counts, NSYSCALL + 1), -1);
   check("kstat(NULL, 4)", kstat((uint64 *)0, 4), -1);
 
-  // 3. 计数确实在内核里自增：kstat 调一次，它自己的计数就 +1
+  // 5. 计数确实在内核里自增：kstat 调一次，它自己的计数就 +1
   kstat(counts, NSYSCALL);
   before = counts[SYS_kstat];
   kstat(counts, NSYSCALL);
   check_true("kstat 的计数随每次调用自增 1",
              counts[SYS_kstat] == before + 1);
+
+  // 6. 单调性：ticks 不会倒退
+  sysinfo(&st);
+  sysinfo(&st2);
+  check_true("ticks 单调不减", st2.ticks >= st.ticks);
 
   printf("%d cases, %d failed\n", cases, failures);
   printf("MINIOS TEST: %s\n", failures == 0 ? "PASS" : "FAIL");

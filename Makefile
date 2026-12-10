@@ -204,3 +204,8 @@ check-qemu-version:
 .PHONY: fmt
 fmt:
 	clang-format -i $(wildcard kernel/*.[ch] user/*.[ch] mkfs/*.c)
+
+# MiniOS 一键验收：编译 + 启动 QEMU + 跑 minios test + 校验输出
+.PHONY: test
+test:
+	@sh tests/run_tests.sh

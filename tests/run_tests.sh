@@ -3,9 +3,10 @@
 # MiniOS 一键验收脚本
 #
 #   编译内核与用户程序 -> 启动 QEMU -> 依次执行 minios / minios stat / minios test
-#   -> 把完整输出存到 docs/demo-output.txt -> 检查是否出现 "MINIOS TEST: PASS"
+#   -> 把完整输出存到 $LOG（默认 /tmp/minios-demo.txt）-> 检查是否出现 "MINIOS TEST: PASS"
 #
-# 用法：sh tests/run_tests.sh
+# 用法：sh tests/run_tests.sh        （或在仓库根目录 make test）
+#   想刷新仓库里那份运行记录：LOG=docs/demo-output.txt sh tests/run_tests.sh
 # 依赖：gcc-riscv64-linux-gnu、qemu-system-riscv64、make
 #
 set -u
@@ -41,7 +42,7 @@ echo "[2/3] 启动 QEMU 并执行 minios（约 15 秒）..."
 
 echo "[3/3] 校验输出 ..."
 if grep -q 'MINIOS TEST: PASS' "$LOG"; then
-  echo "PASS  9 条用例全部通过，完整输出见 $LOG"
+  echo "PASS  全部用例通过，完整输出见 $LOG"
   grep -E '^\[(PASS|FAIL)\]|^MINIOS TEST|cases, ' "$LOG"
   exit 0
 fi
