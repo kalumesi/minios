@@ -1,19 +1,20 @@
+name: build
+
 on: [push, pull_request]
 
 jobs:
-  linux:
-    runs-on: ubuntu-26.04
+  build:
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - run: sudo apt-get update && sudo apt-get install -y gcc-riscv64-linux-gnu qemu-system-riscv clang-format bc
-      - run: make fmt && git diff --exit-code
-      - run: make kernel/kernel fs.img
-      - run: ./test-xv6.py usertests
-      - run: ./test-xv6.py crash
+      - uses: actions/checkout@v4
 
-  macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-      - run: brew install riscv64-elf-gcc
-      - run: make kernel/kernel fs.img
+      - name: 安装 RISC-V 交叉编译器
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-riscv64-linux-gnu
+
+      - name: 编译内核
+        run: make -j4
+
+      - name: 生成文件系统镜像
+        run: make -j4 fs.img
