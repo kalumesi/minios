@@ -6,6 +6,7 @@
 #include "spinlock.h"
 #include "proc.h"
 #include "vm.h"
+#include "sysinfo.h"
 
 uint64
 sys_exit(void)
@@ -109,4 +110,49 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+// MiniOS：把内核当前运行状态打包返回给用户态。
+// 参数：addr —— 用户态 struct sysinfo 的地址。
+// 返回：0 成功；-1 表示地址非法（copyout 失败）。
+uint64
+sys_sysinfo(void)
+{
+  uint64 addr;
+  struct sysinfo st;
+
+  argaddr(0, &addr);
+
+  st.freepages = kfreepages();
+  st.freemem = st.freepages * PGSIZE;
+  st.nproc = nproc();
+
+  acquire(&tickslock);
+  st.ticks = ticks;
+  release(&tickslock);
+
+  if (copyout(myproc()->pagetable, myproc()->sz, addr, (char *)&st,
+              sizeof(st)) < 0)
+    return -1;
+  return 0;
+}
+
+// MiniOS：把系统调用计数表复制到用户态。
+// 参数：addr —— 用户态 uint64 数组地址；n —— 数组长度（元素个数）。
+// 返回：实际复制的元素个数；参数非法时返回 -1。
+uint64
+sys_kstat(void)
+{
+  uint64 addr;
+  int n;
+
+  argaddr(0, &addr);
+  argint(1, &n);
+
+  if (n <= 0 || n > NSYSCALL)
+    return -1;
+  if (copyout(myproc()->pagetable, myproc()->sz, addr,
+              (char *)syscall_counts, (uint64)n * sizeof(uint64)) < 0)
+    return -1;
+  return n;
 }

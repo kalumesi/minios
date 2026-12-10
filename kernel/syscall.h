@@ -21,3 +21,7 @@
 #define SYS_mkdir  20
 #define SYS_close  21
 #define SYS_sync   22
+
+// MiniOS 小组项目：新增的系统调用号
+#define SYS_sysinfo 23   // 读取内核运行状态（空闲内存 / 活跃进程 / ticks）
+#define SYS_kstat   24   // 读取系统调用计数表

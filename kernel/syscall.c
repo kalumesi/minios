@@ -6,6 +6,7 @@
 #include "proc.h"
 #include "syscall.h"
 #include "defs.h"
+#include "sysinfo.h"
 
 // Fetch the uint64 at addr from the current process.
 int
@@ -103,6 +104,8 @@ extern uint64 sys_link(void);
 extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
 extern uint64 sys_sync(void);
+extern uint64 sys_sysinfo(void);
+extern uint64 sys_kstat(void);
 
 // An array mapping syscall numbers from syscall.h
 // to the function that handles the system call.
@@ -130,8 +133,15 @@ static uint64 (*syscalls[])(void) = {
   [SYS_mkdir]   = sys_mkdir,
   [SYS_close]   = sys_close,
   [SYS_sync]    = sys_sync,
+  [SYS_sysinfo] = sys_sysinfo,
+  [SYS_kstat]   = sys_kstat,
   // clang-format on
 };
+
+// MiniOS：每个系统调用被调用的次数，下标就是系统调用号。
+// 由下面的 syscall() 在分发时自增，用户态通过 kstat() 读走。
+// 这是本项目最核心的一处「内核修改」：不动任何内核状态，只做统计。
+uint64 syscall_counts[NSYSCALL];
 
 void
 syscall(void)
@@ -141,6 +151,8 @@ syscall(void)
 
   num = p->trapframe->a7;
   if (num > 0 && num < NELEM(syscalls) && syscalls[num]) {
+    // MiniOS：先计数，再分发。用原子自增，多核同时调用也不会丢计数。
+    __sync_fetch_and_add(&syscall_counts[num], 1);
     // Use num to lookup the system call function for num, call it,
     // and store its return value in p->trapframe->a0
     p->trapframe->a0 = syscalls[num]();
