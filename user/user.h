@@ -1,5 +1,7 @@
 #define SBRK_ERROR ((char *)-1)
 
+#include "kernel/sysinfo.h"
+
 struct stat;
 
 // system calls
@@ -25,6 +27,9 @@ char *sys_sbrk(int, int);
 int pause(int);
 int uptime(void);
 int sync(void);
+// MiniOS 新增的系统调用
+int sysinfo(struct sysinfo *);
+int kstat(uint64 *, int);
 
 // ulib.c
 int stat(const char *, struct stat *);
