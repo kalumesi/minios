@@ -1,0 +1,19 @@
+# 编译产物（xv6 的 make 会生成一大堆，别提交进仓库）
+*.o
+*.d
+*.sym
+*.asm
+*.img
+*.tar.gz
+
+kernel/kernel
+user/_*
+user/usys.S
+mkfs/mkfs
+.gdbinit
+
+# 编辑器杂项
+.vscode/
+.idea/
+*.swp
+.DS_Store
