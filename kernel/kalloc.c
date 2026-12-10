@@ -80,3 +80,18 @@ kalloc(void)
     memset((char *)r, 5, PGSIZE); // fill with junk
   return (void *)r;
 }
+
+// MiniOS：统计空闲物理页数量。
+// 只加锁遍历 freelist，不改动链表结构，属于纯只读操作。
+uint64
+kfreepages(void)
+{
+  struct run *r;
+  uint64 n = 0;
+
+  acquire(&kmem.lock);
+  for (r = kmem.freelist; r; r = r->next)
+    n++;
+  release(&kmem.lock);
+  return n;
+}

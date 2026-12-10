@@ -701,3 +701,20 @@ procdump(void)
     printk("\n");
   }
 }
+
+// MiniOS：统计当前活跃（非 UNUSED）的进程数量。
+// 逐个进程加锁读 state，避免和 fork/exit 撞上之后读到半更新的状态。
+uint64
+nproc(void)
+{
+  struct proc *p;
+  uint64 n = 0;
+
+  for (p = proc; p < &proc[NPROC]; p++) {
+    acquire(&p->lock);
+    if (p->state != UNUSED)
+      n++;
+    release(&p->lock);
+  }
+  return n;
+}
